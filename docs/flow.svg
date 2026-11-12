@@ -77,8 +77,8 @@
 <rect x="16" y="917" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="936.96" font-size="11" fill="#56657a" font-weight="600">If protein</text>
 <text x="28" y="959.04" font-size="14" fill="#202c3a" font-weight="600">Set protein substitution rates</text>
-<text x="28" y="979.32" font-size="12" fill="#56657a">Group rates 1.45/0.85; C/G/P factor 0.9; 45 % nearby-pair blend when</text>
-<text x="28" y="994.32" font-size="12" fill="#56657a">available; normalize mean rate to 1.</text>
+<text x="28" y="979.32" font-size="12" fill="#56657a">Within/between groups: 1.45/0.85; C/G/P factor 0.9; 45 % nearby-pair</text>
+<text x="28" y="994.32" font-size="12" fill="#56657a">blend if available; scale mean rate to 1.</text>
 </g>
 <g data-stage="initial_lengths">
 <rect x="16" y="1030" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>

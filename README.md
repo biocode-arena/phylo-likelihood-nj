@@ -22,20 +22,12 @@ Rank 15 of 24 in the phylo Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How likelihood-nj 0.1.0 works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot.*
 
-The program reads FASTA, calls an alignment protein if fewer than 93 percent of residues are DNA letters, and stores DNA as state masks and protein as residue indices, with gaps as missing.
-Distances come from a capped sample of variable columns (1,000 to 1,800 columns depending on taxon count).
-They use Jukes-Cantor for DNA or a 20-state Poisson-type correction for protein, and are computed in parallel with OpenMP.
-A relaxed neighbor-joining algorithm (exact Q scan for small sets, nearest-neighbor candidate lists otherwise) gives the start tree.
-Distance-based NNI then compares the three quartet splits of each internal edge using a sample of five leaves per side.
-The likelihood stage uses only a random site sample (260 to 700 sites, mostly variable).
-DNA uses empirical frequencies and a GTR-form matrix initialized with transition exchangeability 2, then blended with a nearest-pair exchangeability estimate at weight 0.30.
-Protein does not use LG.
-It uses a broad group-based exchangeability profile blended with counts from nearest-neighbor pairs.
-Four fixed gamma rates are used (0.137, 0.477, 1.0, 2.386).
-Pruning keeps down and up vectors for every node.
-For protein inputs up to 1,800 taxa and DNA inputs up to 5,000 taxa, branch sweeps score seven candidate lengths per edge in parallel.
-Likelihood NNI runs 1 to 6 rounds, picks the best of three arrangements per internal edge with the central length fixed, and applies non-conflicting gains above 0.01.
-Output is Newick.
+- Build relaxed neighbor joining from corrected distances on 1,000 to 1,800 variable columns
+- Compare three quartet splits per internal edge using five leaves per side
+- Evaluate likelihood on 260 to 700 sampled sites with fixed gamma rates (0.137, 0.477, 1.0, 2.386)
+- Use a GTR-form DNA model or a group-based protein exchangeability profile; protein does not use LG
+- Run 1 to 6 likelihood NNI rounds, applying non-conflicting gains above 0.01 with central branch lengths fixed
+- Output Newick
 
 ## Design compared with established tools
 
