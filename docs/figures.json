@@ -1,0 +1,26 @@
+{
+  "flow_has_accent_key": false,
+  "flow_stage_count": 12,
+  "flow_stage_titles": [
+    "Read and sample the alignment",
+    "Estimate pairwise distances",
+    "Build a neighbor-joining tree",
+    "Refine by distance swaps",
+    "Sample likelihood sites",
+    "Estimate state frequencies",
+    "Set DNA substitution rates",
+    "Set protein substitution rates",
+    "Fit initial branch lengths",
+    "Refine by local likelihood",
+    "Refit branch lengths",
+    "Write the inferred tree"
+  ],
+  "tool": "likelihood-nj 0.1.0",
+  "category": "phylo",
+  "ontology_task": "phylo",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 27,
+  "tool_method_count": 6,
+  "ontology_outside_count": 0,
+  "ontology_alt": "likelihood-nj ranks 15 of 24 in phylo (Combined 58.6, SOTA baseline 82.4). It uses 6 ontology methods; 0 are outside the reference library."
+}

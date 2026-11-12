@@ -1,0 +1,734 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "likelihood-nj 0.1.0",
+  "category": "phylo",
+  "source": {
+    "files": [
+      "build.sh",
+      "run.sh",
+      "treebuild.cpp"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-11"
+  },
+  "inputs": [
+    {
+      "id": "alignment",
+      "label": "Alignment",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "tree",
+      "label": "Inferred tree",
+      "format": "Newick with branch lengths"
+    }
+  ],
+  "stages": [
+    {
+      "id": "sample_distance",
+      "title": "Read and sample the alignment",
+      "detail": "Encode DNA masks or protein states; sample up to 1,000–1,800 variable sites, with an all-site fallback.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "alignment"
+      ],
+      "evidence": [
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            93,
+            93
+          ],
+          "snippet": "std::ifstream in(path);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            122,
+            122
+          ],
+          "snippet": "bool protein = non_gap > 0 && (100 * dna_like < 93 * non_gap);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            134,
+            134
+          ],
+          "snippet": "if (!protein) {"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            154,
+            157
+          ],
+          "snippet": "int x = protein_index(c);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            190,
+            199
+          ],
+          "snippet": "if (valid >= std::max(2, a.n / 100) && varied) variable.push_back(j);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1263,
+            1267
+          ],
+          "snippet": "vector<int> dist_sites = choose_sites(a, dist_cap, 917351u);"
+        }
+      ]
+    },
+    {
+      "id": "distances",
+      "title": "Estimate pairwise distances",
+      "detail": "Correct mismatch fractions for 4 or 20 states; save up to 5 nearest neighbors per taxon for model fitting.",
+      "methods": [
+        "distance_estimation/pairwise_distance/pairwise_sequence_distance"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            276,
+            291
+          ],
+          "snippet": "if (!a || !b) continue;"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            288,
+            288
+          ],
+          "snippet": "return std::max(0.0, -0.75 * std::log(std::max(1e-8, 1.0 - 4.0 * f / 3.0)));"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            291,
+            291
+          ],
+          "snippet": "return std::max(0.0, -19.0 / 20.0 * std::log(std::max(1e-8, 1.0 - 20.0 * f / 19.0)));"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1273,
+            1280
+          ],
+          "snippet": "int near_k = std::min(5, std::max(1, a.n - 1));"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1280,
+            1280
+          ],
+          "snippet": "for (int j : h) if (i < j) close_pairs.push_back({i,j});"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "Build a neighbor-joining tree",
+      "detail": "Minimize adjusted distance; scan all pairs at ≤1,500 taxa or ≤260 clusters, else use 32-neighbor lists.",
+      "methods": [
+        "starting_tree/distance_based/neighbor_joining"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            402,
+            402
+          ],
+          "snippet": "const int hit_k = n <= 800 ? 48 : (n <= 3000 ? 32 : 32);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            420,
+            435
+          ],
+          "snippet": "bool exact = exact_small && (n <= 1500 || m <= 260);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            475,
+            475
+          ],
+          "snippet": "double nd = 0.5 * (dak + dbk - dab);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1283,
+            1284
+          ],
+          "snippet": "RawTree raw = relaxed_nj(matrix, a.n, true);"
+        }
+      ]
+    },
+    {
+      "id": "distance_swaps",
+      "title": "Refine by distance swaps",
+      "detail": "Test nearest-neighbor swaps with up to 5 leaves per side and 240–320 sites; accept gains above 1e-6.",
+      "methods": [
+        "topology_search/local_rearrangement/nni_hill_climbing"
+      ],
+      "condition": "If at least 4 taxa",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            599,
+            599
+          ],
+          "snippet": "if (t.nleaves < 4) return;"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            590,
+            595
+          ],
+          "snippet": "double s0 = avg_pair_distance(ds, A, B) + avg_pair_distance(ds, C, D);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            610,
+            614
+          ],
+          "snippet": "auto A = limited_component_leaves(t, nu[0], u, 5);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            625,
+            625
+          ],
+          "snippet": "if (t.edges[eC].u == v) t.edges[eC].u = u; else t.edges[eC].v = u;"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            635,
+            635
+          ],
+          "snippet": "if (!changed) break;"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1290,
+            1292
+          ],
+          "snippet": "DistanceSet quartet_ds = sub_distance_set(ds, a.n > 4000 ? 240 : 320);"
+        }
+      ]
+    },
+    {
+      "id": "sample_likelihood",
+      "title": "Sample likelihood sites",
+      "detail": "Prefer variable sites, then fill with usable sites; caps by taxon count: DNA 480–700, protein 260–420.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            216,
+            216
+          ],
+          "snippet": "if (valid >= std::max(2, a.n / 100)) {"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            230,
+            245
+          ],
+          "snippet": "if (usable.empty()) {"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1296,
+            1296
+          ],
+          "snippet": "like_cap = a.n > 3000 ? 260 : (a.n > 1000 ? 300 : 420);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1298,
+            1298
+          ],
+          "snippet": "like_cap = a.n > 5000 ? 500 : (a.n > 1500 ? 480 : 700);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1301,
+            1301
+          ],
+          "snippet": "vector<int> like_sites = choose_likelihood_sites(a, like_cap, 190731u);"
+        }
+      ]
+    },
+    {
+      "id": "frequencies",
+      "title": "Estimate state frequencies",
+      "detail": "Count sampled states with 0.1 pseudocount per state; split ambiguous DNA counts among allowed states.",
+      "methods": [
+        "substitution_model/state_frequencies/state_frequency_estimation"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            692,
+            692
+          ],
+          "snippet": "vector<double> count(s, 0.1);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            698,
+            698
+          ],
+          "snippet": "for (int q = 0; q < s; ++q) if (x & (1u << q)) count[q] += 1.0 / bits;"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            704,
+            704
+          ],
+          "snippet": "for (int q = 0; q < s; ++q) pi[q] = count[q] / total;"
+        }
+      ]
+    },
+    {
+      "id": "dna_rates",
+      "title": "Set DNA substitution rates",
+      "detail": "GTR: 2:1 transition baseline; 30 % nearby-pair blend when available; normalize mean rate to 1.",
+      "methods": [
+        "substitution_model/nucleotide_model/general_time_reversible"
+      ],
+      "condition": "If DNA",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            707,
+            713
+          ],
+          "snippet": "r[static_cast<size_t>(j) * s + i] = transition ? 2.0 : 1.0;"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            738,
+            738
+          ],
+          "snippet": "if (close_pairs && !close_pairs->empty()) {"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            765,
+            765
+          ],
+          "snippet": "double blend_weight = a.protein ? 0.45 : 0.30;"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            770,
+            773
+          ],
+          "snippet": "double blended = (1.0 - blend_weight) * r[static_cast<size_t>(i) * s + j]"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            779,
+            779
+          ],
+          "snippet": "q[static_cast<size_t>(i) * s + j] = r[static_cast<size_t>(i) * s + j] * pi[j];"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            786,
+            786
+          ],
+          "snippet": "for (double& x : q) x /= mean;"
+        }
+      ]
+    },
+    {
+      "id": "protein_rates",
+      "title": "Set protein substitution rates",
+      "detail": "Group rates 1.45/0.85; C/G/P factor 0.9; 45 % nearby-pair blend when available; normalize mean rate to 1.",
+      "methods": [],
+      "condition": "If protein",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            719,
+            719
+          ],
+          "snippet": "const string groups[] = {\"AVILMFWY\", \"STNQ\", \"KRH\", \"DE\", \"CGP\"};"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            726,
+            731
+          ],
+          "snippet": "double v = group(i) == group(j) ? 1.45 : 0.85;"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            727,
+            729
+          ],
+          "snippet": "if (string(\"CGP\").find(string(\"ARNDCQEGHILKMFPSTWYV\")[i]) != string::npos ||"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            738,
+            738
+          ],
+          "snippet": "if (close_pairs && !close_pairs->empty()) {"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            765,
+            765
+          ],
+          "snippet": "double blend_weight = a.protein ? 0.45 : 0.30;"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            779,
+            779
+          ],
+          "snippet": "q[static_cast<size_t>(i) * s + j] = r[static_cast<size_t>(i) * s + j] * pi[j];"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            786,
+            786
+          ],
+          "snippet": "for (double& x : q) x /= mean;"
+        }
+      ]
+    },
+    {
+      "id": "initial_lengths",
+      "title": "Fit initial branch lengths",
+      "detail": "For length t, test t, 0.5t, 0.75t, 1.4t, 2t, 0.02 and 2.5; clamp to 1e-6–10 in one cached-score pass.",
+      "methods": [],
+      "condition": "If at most 1,500 taxa",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1121,
+            1124
+          ],
+          "snippet": "vector<double> new_lengths(tree->edges.size());"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1135,
+            1135
+          ],
+          "snippet": "double cand[7]={cur,cur*0.5,cur*0.75,cur*1.4,cur*2.0,0.02,2.5};"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1137,
+            1137
+          ],
+          "snippet": "tt=std::max(1e-6,std::min(10.0,tt));"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1140,
+            1140
+          ],
+          "snippet": "for(int e=0;e<static_cast<int>(tree->edges.size());++e) tree->edges[e].len=new_lengths[e];"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1320,
+            1320
+          ],
+          "snippet": "if (branch_passes && a.n <= 1500) engine.optimize_branches(1);"
+        }
+      ]
+    },
+    {
+      "id": "likelihood_swaps",
+      "title": "Refine by local likelihood",
+      "detail": "Score 3 splits at rates 0.137/0.477/1/2.386 with equal weights; batch swaps gaining >0.01 at distinct nodes.",
+      "methods": [
+        "likelihood_evaluation/approximate_evaluation/local_move_scoring"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            644,
+            644
+          ],
+          "snippet": "array<double,4> gamma{{0.137, 0.477, 1.000, 2.386}};"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            985,
+            990
+          ],
+          "snippet": "tree->rebuild_adj();"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1054,
+            1056
+          ],
+          "snippet": "std::log(std::max(1e-300, q)) - std::log(static_cast<double>(G));"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1160,
+            1166
+          ],
+          "snippet": "sc[0]=local_score(e,u,v,nu[0],nu[1],nv[0],nv[1],0);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1164,
+            1164
+          ],
+          "snippet": "if(best && sc[best]>sc[0]+0.01 && !used[u] && !used[v]){"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1169,
+            1169
+          ],
+          "snippet": "if(moves.empty()) break;"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1321,
+            1321
+          ],
+          "snippet": "engine.ml_nni(a.n > 5000 ? 1 : (a.n > 1500 ? 3 : 6));"
+        }
+      ]
+    },
+    {
+      "id": "final_lengths",
+      "title": "Refit branch lengths",
+      "detail": "Repeat the seven-candidate cached-score pass once; install edge lengths together and rebuild messages.",
+      "methods": [],
+      "condition": "If DNA ≤5,000 or protein ≤1,800 taxa",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1135,
+            1135
+          ],
+          "snippet": "double cand[7]={cur,cur*0.5,cur*0.75,cur*1.4,cur*2.0,0.02,2.5};"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1140,
+            1142
+          ],
+          "snippet": "for(int e=0;e<static_cast<int>(tree->edges.size());++e) tree->edges[e].len=new_lengths[e];"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1319,
+            1319
+          ],
+          "snippet": "int branch_passes = a.protein ? (a.n <= 1800 ? 1 : 0) : (a.n <= 5000 ? 1 : 0);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1322,
+            1322
+          ],
+          "snippet": "if (branch_passes) engine.optimize_branches(branch_passes);"
+        }
+      ]
+    },
+    {
+      "id": "write_tree",
+      "title": "Write the inferred tree",
+      "detail": "Write all sequence names and branch lengths as Newick; retain the degree-two construction root.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1225,
+            1225
+          ],
+          "snippet": "out << quote_newick_name(a.names[node]);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1235,
+            1237
+          ],
+          "snippet": "write_newick_node(out, t, a, child, node);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1243,
+            1243
+          ],
+          "snippet": "std::ofstream out(path);"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1251,
+            1251
+          ],
+          "snippet": "if (t.adj[node].size() == 3) { print_root = node; break; }"
+        },
+        {
+          "file": "treebuild.cpp",
+          "lines": [
+            1324,
+            1324
+          ],
+          "snippet": "write_newick(out_path, tree, a);"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "sample_distance"
+    ],
+    [
+      "distances"
+    ],
+    [
+      "join"
+    ],
+    [
+      "distance_swaps"
+    ],
+    [
+      "sample_likelihood"
+    ],
+    [
+      "frequencies"
+    ],
+    [
+      "dna_rates"
+    ],
+    [
+      "protein_rates"
+    ],
+    [
+      "initial_lengths"
+    ],
+    [
+      "likelihood_swaps"
+    ],
+    [
+      "final_lengths"
+    ],
+    [
+      "write_tree"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 3,
+      "last_row": 3,
+      "label": "Up to 8/5/1 rounds as taxon count grows"
+    },
+    {
+      "first_row": 9,
+      "last_row": 9,
+      "label": "Up to 6/3/1 rounds as taxon count grows"
+    }
+  ],
+  "bypass": []
+}
